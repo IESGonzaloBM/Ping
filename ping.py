@@ -7,12 +7,10 @@
 #   By: Gonzalo Blanco
 # ===================================================================================================
 import os
-import subprocess
-from subprocess import CompletedProcess
 from sys import argv, exit, stdout
-import threading
 import time
-from typing import Any
+import subprocess
+import threading
 
 
 def get_param() -> str | None:
@@ -50,33 +48,45 @@ def get_param() -> str | None:
 
 
 def ping_subprocess(ip: str) -> dict[str, int]:
-    result_dict = {}
+    result_dict: dict[str, int] = {} # Definimos un diccionario para poder acceder comodamente
+
     def run_ping_subprocess(target):
         """
-        Función que ejecuta el comando ping y oculta su salida.
+        Función que ejecuta el comando ping y oculta su salida. Y asigna el resultado a un diccionario
+
+        Args:
+            target (str): Target IP adress
         """
 
-        # check_call lanza una excepción si el comando falla,
-        # Ocultamos la salida redirigiendo a DEVNULL
+        # Ocultamos la salida (stdout) y salido por error (stderr) redirigiendo a DEVNULL lo que seria "> null"
+        # Tambien se lo podriamos pasar mediante `args` pero de esta forma se puede ejecutar en ambos OS
         result = subprocess.run(['ping', target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         result_dict["returncode"] = result.returncode
 
-    # Ejecutar el ping en un hilo separado
+    # HILO
     ping_thread = threading.Thread(target=run_ping_subprocess, args=(ip,))
     ping_thread.start()
 
-    # Mientras el hilo del ping está vivo, muestra un spinner animado
+    # ANIMACION
     spinner = "/-\\|"
     i = 0
     while ping_thread.is_alive():
-        print(f'\rVerificando {ip} {spinner[i % len(spinner)]}', end='')
-        stdout.flush()  # Fuerza la actualización inmediata de la salida
-        time.sleep(0.1)
-        i += 1
+
+        # print(f'\rVerificando {spinner[i % len(spinner)]} {ip}', end='')
+
+        if i != 4:
+            print(f"\rVerificando{"." * i}", end="")
+            i += 1
+        else:
+            print(f"\rVerificando   ", end="")
+            i = 0
+
+        time.sleep(0.5)  # Espera 0.1s para la animacion de espera
+        stdout.flush()  # Fuerza la actualización inmediate del buffer por medio del flush()
 
     return result_dict
 
-def command(ip: str):
+def command(ip: str) -> str:
     """
     Envia paquetes a la IPv4 dada, si es 0 ha sido recibida
 
@@ -93,7 +103,7 @@ def command(ip: str):
     else:
         raise Exception("[ERROR]: Sistema operativo desconocido")
 
-    print("Proceso completado")
+    print(" Proceso completado")
 
     return msg
 
@@ -107,4 +117,4 @@ if __name__ == "__main__":
         print(error)
         exit(1)
     except KeyboardInterrupt as error:
-        print("Salida forzada por usuario")
+        print("\nSalida forzada por usuario")
